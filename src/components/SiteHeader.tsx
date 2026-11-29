@@ -3,7 +3,9 @@ import { useState, useEffect, useRef } from 'react'
 import GooglePlayIcon from '../assets/google-play.svg'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { trackEvent, Events } from '@/lib/analytics'
+import { WEB_APP_BASE } from '@/lib/teacherApi'
 
 /* ─── Social proof avatars ─── */
 const SOCIAL_AVATARS = [
@@ -595,9 +597,23 @@ function AppMockup() {
   )
 }
 
+/* ─── Web app link ─── */
+// Same channel rule as api/baixar.js and the backend's POST /acquisition.
+const CANAL_VALIDO = /^[a-z0-9_]{1,32}$/
+
+// The web app stores the channel only when it arrives as ?utm_source=, so the one the home
+// received has to be forwarded — otherwise a signup from an invite counts as direct.
+function webAppUrl(search: string) {
+  const canal = (new URLSearchParams(search).get('utm_source') ?? '').trim().toLowerCase()
+  if (!CANAL_VALIDO.test(canal)) return `${WEB_APP_BASE}/`
+  return `${WEB_APP_BASE}/?${new URLSearchParams({ utm_source: canal })}`
+}
+
 /* ─── Section ─── */
 export function SiteHeader() {
   const { t } = useTranslation()
+  // useLocation, not window: the prerender has no window.
+  const { search } = useLocation()
 
   return (
     <section id="site-header" className="relative min-h-screen flex items-center overflow-hidden bg-[#0a0f1e]">
@@ -686,7 +702,7 @@ export function SiteHeader() {
             </motion.div>
 
             <a
-              href="https://safe-for-talk-web.diginfrastructures.com/"
+              href={webAppUrl(search)}
               target="_blank" rel="noopener noreferrer"
               onClick={() => trackEvent(Events.ClickWebApp, { source: 'hero' })}
               className="text-sm text-slate-500 underline hover:text-slate-400 transition-colors"
